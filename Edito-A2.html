@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Édito A2 – Studieoverzicht</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --purple-border: #AFA9EC;
+    --purple-dark: #3C3489;
+    --green: #0F6E56;
+    --text: #1a1a1a;
+    --text-sec: #6b7280;
+    --border: #e5e7eb;
+    --border-light: #f3f4f6;
+    --bg: #ffffff;
+    --bg-sec: #f9fafb;
+    --radius: 10px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f3f4f6; color: var(--text); min-height: 100vh; }
+  .page { max-width: 720px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  header { margin-bottom: 2rem; }
+  header h1 { font-size: 22px; font-weight: 600; color: var(--text); }
+  header p { font-size: 14px; color: var(--text-sec); margin-top: 4px; }
+  .total-bar-wrap { margin-top: 12px; }
+  .total-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .total-fill { height: 6px; background: var(--purple); border-radius: 3px; transition: width 0.4s; }
+  .units { display: flex; flex-direction: column; gap: 10px; }
+  .unit-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .unit-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; user-select: none; transition: background 0.12s; }
+  .unit-header:hover { background: var(--bg-sec); }
+  .unit-num { font-size: 11px; font-weight: 600; color: var(--text-sec); min-width: 58px; }
+  .unit-title { font-size: 15px; font-weight: 600; color: var(--text); flex: 1; }
+  .unit-gram { font-size: 11px; color: var(--text-sec); max-width: 200px; text-align: right; line-height: 1.5; display: none; }
+  @media(min-width: 560px){ .unit-gram { display: block; } }
+  .unit-count { font-size: 12px; color: var(--text-sec); min-width: 44px; text-align: right; }
+  .chevron { font-size: 18px; color: var(--text-sec); transition: transform 0.2s; flex-shrink: 0; }
+  .chevron.open { transform: rotate(180deg); }
+  .unit-prog-bar { height: 2px; background: var(--border); margin: 0 16px 12px; display: none; }
+  .unit-prog-bar.open { display: block; }
+  .unit-prog-fill { height: 2px; background: var(--purple); border-radius: 1px; transition: width 0.3s; }
+  .unit-body { display: none; border-top: 1px solid var(--border-light); }
+  .unit-body.open { display: block; }
+  .week-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-sec); padding: 9px 16px 5px; background: var(--bg-sec); }
+  .week-label.cumul { background: var(--purple-light); color: var(--purple-dark); }
+  .day-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--border-light); }
+  .day-row:last-child { border-bottom: none; }
+  .day-row.cumul-row { background: #fafafe; }
+  .day-check { margin-top: 3px; width: 17px; height: 17px; border-radius: 4px; border: 1.5px solid var(--border); background: var(--bg); cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--purple); transition: all 0.15s; }
+  .day-check:hover { border-color: var(--purple-border); }
+  .day-check.done { background: var(--purple-light); border-color: var(--purple-border); }
+  .day-main { flex: 1; min-width: 0; }
+  .day-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .day-info { flex: 1; }
+  .day-title { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.4; }
+  .day-title.done { color: var(--text-sec); text-decoration: line-through; font-weight: 400; }
+  .day-sub { font-size: 11px; color: var(--text-sec); margin-top: 3px; line-height: 1.4; }
+  .day-sub.cumul { color: var(--purple); }
+  .day-prompt { font-size: 11px; color: var(--text-sec); background: var(--bg-sec); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin-top: 8px; line-height: 1.5; display: none; white-space: pre-wrap; }
+  .day-prompt.show { display: block; }
+  .btn-row { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+  .btn { font-size: 11px; padding: 4px 11px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text-sec); cursor: pointer; transition: all 0.12s; white-space: nowrap; }
+  .btn:hover { background: var(--bg-sec); border-color: #d1d5db; }
+  .btn.primary { border-color: var(--purple-border); background: var(--purple-light); color: var(--purple-dark); font-weight: 500; }
+  .btn.primary:hover { background: #ddd9fc; }
+  .btn.cumul-btn { border-color: var(--purple); background: var(--purple); color: white; font-weight: 500; }
+  .btn.cumul-btn:hover { background: var(--purple-dark); }
+  .note-wrap { margin-top: 6px; display: flex; gap: 5px; align-items: center; }
+  .note-input { flex: 1; font-size: 11px; padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-sec); color: var(--text); font-family: inherit; min-width: 0; }
+  .note-input:focus { outline: none; border-color: var(--purple-border); background: var(--bg); }
+  .note-btn { font-size: 11px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text-sec); cursor: pointer; white-space: nowrap; }
+  .note-btn:hover { background: var(--bg-sec); }
+  .note-ok { font-size: 11px; color: var(--green); display: none; }
+  .note-display { font-size: 11px; color: var(--purple); background: var(--purple-light); padding: 4px 9px; border-radius: 6px; margin-top: 4px; display: none; }
+  .how-to { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.5rem; }
+  .how-to h3 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .how-to ol { font-size: 13px; color: var(--text-sec); padding-left: 1.2rem; line-height: 1.8; }
+  .how-to a { color: var(--purple); text-decoration: none; }
+  .how-to a:hover { text-decoration: underline; }
+  footer { text-align: center; font-size: 12px; color: var(--text-sec); margin-top: 2rem; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Édito A2 – Studieoverzicht</h1>
+    <p id="totalLabel">Laden...</p>
+    <div class="total-bar-wrap">
+      <div class="total-bar"><div class="total-fill" id="totalFill" style="width:0%"></div></div>
+    </div>
+  </header>
+
+  <div class="how-to">
+    <h3>Hoe gebruik je dit?</h3>
+    <ol>
+      <li>Klik op een hoofdstuk om de dagindeling te zien</li>
+      <li>Klik op <strong>toon opdracht</strong> om te zien wat je die dag oefent</li>
+      <li>Kopieer de opdracht en plak die in <a href="https://claude.ai" target="_blank">claude.ai</a></li>
+      <li>Vink de dag af als je klaar bent ✓</li>
+      <li>Voeg eventueel een notitie toe</li>
+    </ol>
+  </div>
+
+  <div class="units" id="unitGrid"></div>
+  <footer>Je voortgang wordt lokaal in je browser opgeslagen (niet gedeeld met anderen).</footer>
+</div>
+
+<script>
+const units = [
+  { num:1, title:'Nouvelles vies', gram:'Passé composé · Négation · Indicateurs de temps', days:[
+    {w:1,t:'Passé composé – uitleg + avoir',s:'Regelmatige werkwoorden · vivre, vie personnelle',p:'Ik oefen Frans uit Édito A2, Unité 1. Leg het passé composé uit met avoir (alle vormen) en regelmatige participen (-er/-ir/-re). Gebruik woordenschat parcours de vie en vie personnelle (avoir un coup de foudre, déménager, grandir, naître, se marier, le couple, la rencontre, la vie de famille). Uitleg + voorbeeldzinnen + schrijfoefeningen met feedback.'},
+    {w:1,t:'Passé composé – onregelmatige participen',s:'faire→fait · voir→vu · prendre→pris',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 2. Warming-up: 2 zinnen passé composé met avoir. Leg onregelmatige participen uit: faire/voir/prendre/venir/être/avoir. Woordenschat: parcours scolaire et professionnel (chercher du travail, faire un stage, obtenir un diplôme, travailler dans une entreprise). Schrijfoefeningen met feedback.'},
+    {w:1,t:'Passé composé – werkwoorden met être',s:'naître · grandir · déménager + geslachtsaanpassing',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 3. Warming-up: 2 zinnen onregelmatige participen. Leg être-werkwoorden uit (naître, grandir, s\'installer, déménager, aller, venir, partir, arriver) + geslachtsaanpassing. Woordenschat: professions artistiques (acteur, chanteur, compositeur, écrivain, musicien, scénariste). Schrijfoefeningen met feedback.'},
+    {w:1,t:'Passé composé – schrijven over jezelf',s:'Eigen parcours: études, travail, vie personnelle',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 4. Warming-up: 2 zinnen avoir+être. Stel mij vragen over mijn eigen parcours de vie zodat ik in het Frans moet antwoorden, met woordenschat vivre, vie personnelle, parcours scolaire, professions artistiques. Minstens 6 zinnen, uitgebreide feedback.'},
+    {w:1,t:'Passé composé – herhaling',s:'Mix avoir + être · onregelmatig',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 5. Herhaling passé composé. Mix avoir/être, regelmatig/onregelmatig. Geef invuloefeningen én schrijfoefeningen met woordenschat parcours de vie + loisirs.'},
+    {w:1,t:'Négation – uitleg',s:'ne…rien/personne/jamais/plus · lieux culturels',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 6. Warming-up: 2 zinnen passé composé. Leg négation uit: ne…rien/personne/jamais/plus, plaatsing. Woordenschat: lieux culturels (château, cinéma, cirque, monument, musée, théâtre) en sortir. Schrijfoefeningen met feedback.'},
+    {w:1,t:'Négation – schrijven',s:'Loisirs · activités en plein air & à l\'intérieur',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 7. Warming-up: 2 zinnen négation. Stel vragen over loisirs zodat ik met négation antwoord. Woordenschat: activités en plein air (randonnée, escalade, vélo, jardinage, paddle) en à l\'intérieur (bricolage, jeux de société, peinture, judo). Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Indicateurs de temps – uitleg',s:'il y a / pendant / depuis · pratiquer une activité',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 8. Warming-up: 2 zinnen négation. Leg il y a/pendant/depuis uit. Woordenschat: pratiquer une activité (faire du vélo, jouer aux jeux vidéo, jardiner, regarder une série). Schrijfoefeningen met feedback.'},
+    {w:2,t:'Indicateurs de temps – eigen zinnen',s:'Schrijven over eigen leven',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 9. Warming-up: 2 zinnen tijdsindicatoren. Stel vragen over mijn leven zodat ik tijdsindicatoren gebruik, gecombineerd met loisirs/parcours-woordenschat. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: passé composé + tijden',s:'Beide structuren samen',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 10. Warming-up: 2 zinnen tijdsindicatoren. Geef combinatieoefeningen passé composé + il y a/pendant/depuis. Thema parcours/loisirs. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: négation + tijden',s:'ne…jamais/rien/plus + il y a / depuis',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 11. Warming-up: 2 zinnen. Combineer négation met tijdsindicatoren in zinnen over loisirs. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Vrij schrijven – mini-tekst',s:'Mon parcours et mes loisirs · 6-8 zinnen',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 12. Ik schrijf 6-8 zinnen over mijn parcours de vie en loisirs met passé composé, négation, tijdsindicatoren en minstens 8 woordenschatwoorden. Uitgebreide feedback.'},
+    {w:2,t:'Grote herhaling',s:'Alle grammatica Unité 1 gemengd',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 13. Grote herhalingstoets: passé composé, négation, tijdsindicatoren, gemengd met echte woordenschat Unité 1.'},
+    {w:2,t:'Afsluitende toets',s:'Ben ik klaar voor Unité 2?',p:'Ik oefen Frans uit Édito A2, Unité 1, dag 14. Afsluitende toets: 10 vragen over alle grammatica Unité 1. Beoordeel of ik klaar ben voor Unité 2.'},
+  ]},
+  { num:2, title:'Je me souviens', gram:'Imparfait · Pronoms y et en · Place de l\'adjectif', cumul:true,
+    cumulTitle:'Cumulatieve herhaling – Unité 1 + 2', cumulSub:'Passé composé · Négation · Temps · Imparfait · y/en · Adjectif',
+    cumulP:'Ik oefen Frans uit Édito A2. Cumulatieve herhaling na Unité 2. Combineer Unité 1 (passé composé, négation, indicateurs de temps, woordenschat parcours/loisirs) en Unité 2 (imparfait, pronoms y/en, place adjectif, woordenschat souvenir/sens/paysages/météo). Stel 8 schrijfvragen die beide unités mixen. Feedback per antwoord.',
+    days:[
+    {w:1,t:'Imparfait – uitleg + vorming',s:'avoir/changer/se déplacer · la mémoire, les sens',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 1. Leg het imparfait uit (vorming, alle personen). Woordenschat: la mémoire (l\'album photos, oublier, se souvenir, se rappeler, raconter un souvenir) en les sens (le bruit, le goût, l\'odeur, la vue, le parfum, la saveur, sentir, voir, tenir la main). Uitleg + schrijfoefeningen.'},
+    {w:1,t:'Imparfait – gebruikssituaties',s:'Beschrijving & gewoontes · les souvenirs',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 2. Warming-up: 2 zinnen imparfait. Leg gebruik uit: beschrijving, gewoonte, achtergrond. Woordenschat: les souvenirs (d\'adolescence/d\'enfance/de famille/de vacances) + qualifier (agréable/joyeux/triste/inoubliable). Schrijfoefeningen.'},
+    {w:1,t:'Imparfait – schrijven over herinneringen',s:'Qualifier un souvenir · eigen zinnen',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 3. Warming-up: 2 zinnen. Stel vragen over herinneringen zodat ik in het imparfait antwoord, met qualifier un souvenir + les sens. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Pronoms y et en – uitleg',s:'Vervanging plaatsen & hoeveelheden · paysages',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 4. Warming-up: 2 zinnen imparfait. Leg y en en uit. Woordenschat: paysages (île, mouette, plage, port, sable, champ, ferme, prairie, chalet, lac, sommet). Schrijfoefeningen.'},
+    {w:1,t:'Pronoms y et en – oefenen',s:'Eigen zinnen met y en en',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 5. Warming-up: 2 zinnen y/en. Stel vragen over herinneringen en landschappen zodat ik y en en gebruik. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Place de l\'adjectif – uitleg',s:'Voor of na zelfstandig naamwoord · météo',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 6. Warming-up: 2 zinnen y/en. Leg adjectief plaatsing uit (BAGS + uitzonderingen). Woordenschat: la météo (canicule, chaleur, fraîcheur, ciel, climat, orage, pluie, soleil, température, vent). Schrijfoefeningen.'},
+    {w:1,t:'Place de l\'adjectif – schrijven',s:'Beschrijf landschap of herinnering',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 7. Warming-up: 2 zinnen plaatsing. Stel vragen over landschap of herinnering met correct geplaatste adjectieven, woordenschat paysages+météo. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Paysages et météo – schrijven',s:'À la mer/campagne/montagne + météo',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 8. Warming-up: 2 zinnen adjectief. Stel vragen over mijn favoriete landschap zodat ik imparfait + adjectieven + météo gebruik. Minstens 6 zinnen, feedback.'},
+    {w:2,t:'Combinatie: imparfait + adjectif',s:'Herinneringen met imparfait en adjectieven',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 9. Combineer imparfait met adjectieven in een vakantieherinnering. Minstens 6 zinnen, feedback.'},
+    {w:2,t:'Combinatie: pronoms y/en + imparfait',s:'Samengestelde zinnen over souvenirs',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 10. Warming-up: 2 zinnen. Combineer y/en met imparfait in zinnen over herinneringen. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Vrij schrijven – souvenir',s:'6-8 zinnen met alle structuren Unité 2',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 11. Ik schrijf 6-8 zinnen over een persoonlijke herinnering met imparfait, y/en, adjectieven, paysages/météo woordenschat. Uitgebreide feedback.'},
+    {w:2,t:'Woordenschat herhaling',s:'Sens, souvenirs, paysages, météo actief',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 12. Stel mij 6 vragen over herinneringen, landschappen en weer. Feedback per antwoord.'},
+    {w:2,t:'Grote herhaling',s:'Alle grammatica Unité 2 gemengd',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 13. Grote herhaling: imparfait, y/en, place adjectif, met woordenschat Unité 2.'},
+    {w:2,t:'Afsluitende toets',s:'Ben ik klaar voor Unité 3?',p:'Ik oefen Frans uit Édito A2, Unité 2, dag 14. Afsluitende toets: 10 vragen over alle grammatica Unité 2. Beoordeel klaarheid voor Unité 3.'},
+  ]},
+  { num:3, title:'Comme à la maison', gram:'Pronoms relatifs · Comparaison · Condition', cumul:true,
+    cumulTitle:'Cumulatieve herhaling – Unité 1 t/m 3', cumulSub:'Passé composé · Imparfait · Relatifs · Comparaison · Condition',
+    cumulP:'Ik oefen Frans uit Édito A2. Cumulatieve herhaling na Unité 3. Combineer Unité 1 (passé composé, négation, temps), Unité 2 (imparfait, y/en, adjectif) en Unité 3 (pronoms relatifs, comparaison, condition, logement, mobilier, quartier). Stel 8 schrijfvragen die alle drie unités mixen. Feedback per antwoord.',
+    days:[
+    {w:1,t:'Pronoms relatifs – uitleg qui/que/où',s:'Types de logement, parties d\'un logement',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 1. Leg pronoms relatifs uit (qui/que/où). Woordenschat: types de logement (appartement, studio, résidence, immeuble) en parties (balcon, chambre, cuisine, salon, salle de bain, véranda). Uitleg + schrijfoefeningen.'},
+    {w:1,t:'Pronoms relatifs – zinnen schrijven',s:'Beschrijf een woning · immeuble',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 2. Warming-up: 2 zinnen relatifs. Beschrijf een woning met qui/que/où. Woordenschat: l\'immeuble (ascenseur, cave, étage, grenier, jardin, rez-de-chaussée). Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Comparaison – uitleg',s:'plus/moins/aussi · annonce immobilière',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 3. Warming-up: 2 zinnen relatifs. Leg comparaison uit. Woordenschat: annonce immobilière (ancien/neuf, calme/bruyant, clair/sombre, meublé, rénové, superficie, loyer). Schrijfoefeningen.'},
+    {w:1,t:'Comparaison – schrijven',s:'Vergelijk woningen · frais, services, habitants',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 4. Warming-up: 2 zinnen comparaison. Vergelijk twee woningen. Woordenschat: frais/services (charges, loyer, eau, électricité, chauffage), habitants (colocataire, propriétaire, locataire). Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Condition – uitleg',s:'Si + présent + futur · mobilier, décoration',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 5. Warming-up: 2 zinnen comparaison. Leg si-condition uit. Woordenschat: meubles (canapé, lit, placard, table, étagère, téléviseur), décoration (cadre, coussin, horloge, lampe, rideau). Schrijfoefeningen.'},
+    {w:1,t:'Condition – eigen zinnen',s:'Conditionele zinnen over wonen · équipement',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 6. Warming-up: 2 zinnen condition. Schrijf si-zinnen over wonen. Woordenschat: équipement (four, frigo, lave-linge, douche, évier). Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Woordenschat: ville et quartier',s:'Avenue, bâtiment, espaces verts · animé/tranquille',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 7. Warming-up: 2 zinnen condition. Beschrijf jouw buurt. Woordenschat: ville et quartier (avenue, bâtiment, espaces verts, magasin, rue, animé/chic/historique/populaire/tranquille). Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: relatifs + comparaison',s:'Vergelijk woningen met pronoms relatifs',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 8. Combineer pronoms relatifs met comparaison. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: condition + logement',s:'Als ik zou verhuizen…',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 9. Combineer condition met logement-woordenschat. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Schrijven: beschrijf jouw woning',s:'6-8 zinnen over eigen woning/buurt',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 10. Ik schrijf 6-8 zinnen over mijn woning en buurt met pronoms relatifs, comparaison, condition. Uitgebreide feedback.'},
+    {w:2,t:'Schrijven: annonce immobilière',s:'Schrijf een huuradvertentie',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 11. Ik schrijf een huuradvertentie voor een fictieve woning met alle woordenschat. Minstens 6 zinnen, feedback.'},
+    {w:2,t:'Woordenschat herhaling',s:'Logement, mobilier, quartier actief',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 12. Stel mij 6 vragen over wonen. Feedback per antwoord.'},
+    {w:2,t:'Grote herhaling',s:'Alle grammatica Unité 3 gemengd',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 13. Grote herhaling: relatifs, comparaison, condition, met woordenschat Unité 3.'},
+    {w:2,t:'Afsluitende toets',s:'Ben ik klaar voor Unité 4?',p:'Ik oefen Frans uit Édito A2, Unité 3, dag 14. Afsluitende toets: 10 vragen alle grammatica Unité 3. Beoordeel klaarheid voor Unité 4.'},
+  ]},
+  { num:4, title:'Tous pareils, tous différents', gram:'Comparaison équivalence · Adjectifs indéfinis · Pronoms possessifs', cumul:true,
+    cumulTitle:'Cumulatieve herhaling – Unité 1 t/m 4', cumulSub:'Passé composé · Imparfait · Logement · Uiterlijk & karakter',
+    cumulP:'Ik oefen Frans uit Édito A2. Cumulatieve herhaling na Unité 4. Combineer Unité 1-3 en Unité 4 (comparaison équivalence, adjectifs indéfinis, pronoms possessifs, apparence physique, traits de caractère, mode). Stel 8 schrijfvragen die vier unités mixen. Feedback per antwoord.',
+    days:[
+    {w:1,t:'Comparaison équivalence – uitleg',s:'aussi…que / autant…que · tête, visage, corps',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 1. Leg comparaison équivalence uit. Woordenschat: tête/visage (barbu, chauve, cheveux, fossette, menton, sourire), corps/silhouette (corpulent, fort, musclé, grande/petite taille). Uitleg + schrijfoefeningen.'},
+    {w:1,t:'Comparaison – schrijven',s:'Uiterlijk beschrijven · apparence, ressemblance',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 2. Warming-up: 2 zinnen. Beschrijf iemands uiterlijk. Woordenschat: l\'apparence (avoir bonne/mauvaise mine, canons de beauté), la ressemblance (ressembler à, être le sosie de). Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Adjectifs indéfinis – uitleg',s:'chaque/tout/toute/tous/toutes · la mode',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 3. Warming-up: 2 zinnen. Leg adjectifs indéfinis uit. Woordenschat: la mode (créateur, défiler, mannequin, porter des vêtements, poser). Schrijfoefeningen.'},
+    {w:1,t:'Adjectifs indéfinis – eigen zinnen',s:'Karakter en uiterlijk · les qualités',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 4. Warming-up: 2 zinnen. Schrijf over karakter met adjectifs indéfinis. Woordenschat: les qualités (chaleureux, curieux, honnête, optimiste, spontané, travailleur). Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Pronoms possessifs – uitleg',s:'le mien/le tien/le sien… · les défauts',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 5. Warming-up: 2 zinnen. Leg pronoms possessifs uit. Woordenschat: les défauts (autoritaire, envieux, menteur, paresseux, pessimiste, prétentieux, têtu). Schrijfoefeningen.'},
+    {w:1,t:'Pronoms possessifs – schrijven',s:'Vergelijk eigenschappen · expressions',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 6. Warming-up: 2 zinnen. Vergelijk eigenschappen met possessifs. Woordenschat: expressions (avoir des yeux de lynx, mémoire d\'éléphant, têtu comme une mule). Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Woordenschat: traits de caractère actief',s:'Qualités & défauts in zinnen',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 7. Warming-up: 2 zinnen. Stel mij 6 vragen over karakter en uiterlijk. Feedback per antwoord.'},
+    {w:2,t:'Combinatie: comparaison + adjectifs indéfinis',s:'Beschrijf en vergelijk personen',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 8. Combineer comparaison met adjectifs indéfinis bij het beschrijven van personen. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: possessifs + caractère',s:'Samengestelde zinnen over karakter',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 9. Combineer possessifs met karakterbeschrijvingen. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Schrijven: portrait physique et caractère',s:'6-8 zinnen over uiterlijk + karakter',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 10. Ik schrijf een portrait van 6-8 zinnen met comparaison, adjectifs indéfinis, possessifs. Uitgebreide feedback.'},
+    {w:2,t:'Schrijven: compliment geven',s:'Compliment schrijven met alle grammatica',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 11. Ik schrijf een compliment met alle grammatica en woordenschat Unité 4. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Woordenschat herhaling',s:'Apparence, caractère, mode actief',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 12. Stel mij 6 vragen over uiterlijk, karakter en mode. Feedback per antwoord.'},
+    {w:2,t:'Grote herhaling',s:'Alle grammatica Unité 4 gemengd',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 13. Grote herhaling: comparaison, adjectifs indéfinis, possessifs, met woordenschat Unité 4.'},
+    {w:2,t:'Afsluitende toets',s:'Ben ik klaar voor Unité 5?',p:'Ik oefen Frans uit Édito A2, Unité 4, dag 14. Afsluitende toets: 10 vragen alle grammatica Unité 4. Beoordeel klaarheid voor Unité 5.'},
+  ]},
+  { num:5, title:'En route vers le futur !', gram:'Futur simple · Condition avec si · Pronom on', cumul:true,
+    cumulTitle:'Cumulatieve herhaling – Unité 1 t/m 5', cumulSub:'Passé composé · Imparfait · Logement · Caractère · Futur',
+    cumulP:'Ik oefen Frans uit Édito A2. Cumulatieve herhaling na Unité 5. Combineer Unité 1-4 en Unité 5 (futur simple, condition si, pronom on, sciences, technologies, communication). Stel 8 schrijfvragen die vijf unités mixen. Feedback per antwoord.',
+    days:[
+    {w:1,t:'Futur simple – uitleg + vorming',s:'Regelmatig + onregelmatig · le progrès',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 1. Leg futur simple uit (regelmatig + onregelmatig: être/avoir/aller/faire/pouvoir/vouloir/venir). Woordenschat: le progrès (chercheur, découverte, énergie solaire, évolution, innovation, inventer, technologie). Uitleg + schrijfoefeningen.'},
+    {w:1,t:'Futur simple – onregelmatige werkwoorden',s:'être/avoir/aller/faire · les machines',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 2. Warming-up: 2 zinnen futur. Woordenschat: les machines (appareil, moteur, navette, robot), fonctionnement (être en panne, fonctionner, automatique, électrique, futuriste). Schrijfoefeningen.'},
+    {w:1,t:'Futur simple – schrijven over toekomst',s:'Innovations technologiques',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 3. Warming-up: 2 zinnen futur. Schrijf over toekomstige innovaties. Woordenschat: GPS, hologramme, imprimante 3D, intelligence artificielle, logiciel, tablette. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Condition avec si – uitleg',s:'Si + présent + futur · le téléphone',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 4. Warming-up: 2 zinnen futur. Leg si-condition uit. Woordenschat: le téléphone (appel, batterie, selfie, smartphone, SMS), téléphoner (contacter, décrocher/raccrocher, éteindre/allumer). Schrijfoefeningen.'},
+    {w:1,t:'Condition avec si – eigen zinnen',s:'Technologie · l\'informatique',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 5. Warming-up: 2 zinnen si. Schrijf si-zinnen over technologie. Woordenschat: clavier, clé USB, écran, imprimante, ordinateur, souris. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Pronom on – uitleg',s:'on = quelqu\'un/les gens/nous · Internet',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 6. Warming-up: 2 zinnen si. Leg pronom on uit. Woordenschat: application, se connecter, envoyer un courriel, réseau social, site Internet, télécharger. Schrijfoefeningen.'},
+    {w:1,t:'Pronom on – schrijven',s:'Zinnen over technologie met on',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 7. Warming-up: 2 zinnen on. Schrijf zinnen met on over technologie. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: futur + condition',s:'Toekomst beschrijven met si-zinnen',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 8. Combineer futur met si-condition over technologie. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: on + futur',s:'Algemene uitspraken over de toekomst',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 9. Combineer on met futur. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Schrijven: utilité d\'un objet',s:'Beschrijf het nut van een apparaat · 6-8 zinnen',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 10. Ik schrijf 6-8 zinnen over een technologisch object met alle grammatica + woordenschat Unité 5. Uitgebreide feedback.'},
+    {w:2,t:'Schrijven: espoir voor de toekomst',s:'Hoop/verwachtingen · alle structuren',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 11. Ik schrijf over mijn hoop voor de toekomst met futur, si, on. Minstens 6 zinnen, feedback.'},
+    {w:2,t:'Woordenschat herhaling',s:'Sciences, innovations, communication actief',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 12. Stel mij 6 vragen over technologie. Feedback per antwoord.'},
+    {w:2,t:'Grote herhaling',s:'Alle grammatica Unité 5 gemengd',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 13. Grote herhaling: futur, si, on, met woordenschat Unité 5.'},
+    {w:2,t:'Afsluitende toets',s:'Ben ik klaar voor Unité 6?',p:'Ik oefen Frans uit Édito A2, Unité 5, dag 14. Afsluitende toets: 10 vragen alle grammatica Unité 5. Beoordeel klaarheid voor Unité 6.'},
+  ]},
+  { num:6, title:'En cuisine', gram:'Quantités + en · Obligation/interdiction · Restriction ne…que', cumul:true,
+    cumulTitle:'Cumulatieve herhaling – Unité 1 t/m 6', cumulSub:'Passé composé · Futur · Logement · Caractère · Cuisine',
+    cumulP:'Ik oefen Frans uit Édito A2. Cumulatieve herhaling na Unité 6. Combineer Unité 1-5 en Unité 6 (quantités/en, obligation/interdiction, ne…que, aliments, restauration, goûts). Stel 8 schrijfvragen die zes unités mixen. Feedback per antwoord.',
+    days:[
+    {w:1,t:'Quantités + pronom en – uitleg',s:'barquette/botte/pincée · légumes, fruits',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 1. Leg quantiteiten uit (barquette/botte/pincée/tablette/boule de) + pronom en. Woordenschat: légumes (aubergine, avocat, betterave, carotte, oignon, poireau), fruits (amande, banane, framboise, kiwi, poire). Uitleg + schrijfoefeningen.'},
+    {w:1,t:'Pronom en – oefenen',s:'Céréales, viandes, poissons',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 2. Warming-up: 2 zinnen en. Woordenschat: farine, lentilles, riz, semoule, bœuf, mouton, poulet, colin, crevettes, saumon. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Obligation et interdiction – uitleg',s:'il faut/devoir · herbes, épices, actions',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 3. Warming-up: 2 zinnen en. Leg obligation uit. Woordenschat: herbes/épices (cannelle, coriandre, cumin, gingembre, menthe, safran), actions (ajouter, couper, cuire, mélanger, préchauffer, verser). Schrijfoefeningen.'},
+    {w:1,t:'Obligation – kookinstructies schrijven',s:'Schrijf een recept',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 4. Warming-up: 2 zinnen obligation. Schrijf kookinstructies met obligation/interdiction + quantiteiten. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Restriction ne…que – uitleg',s:'Seulement · restauration, les lieux',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 5. Warming-up: 2 zinnen obligation. Leg ne…que uit. Woordenschat: bistrot, fast-food, restaurant étoilé/végane, traiteur, ambiance, commander, fait maison, pourboire. Schrijfoefeningen.'},
+    {w:1,t:'Restriction ne…que – schrijven',s:'Restaurant · les plats, la cuisson',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 6. Warming-up: 2 zinnen ne…que. Woordenschat: bœuf bourguignon, couscous, crêpes, gratin, ratatouille, tartare, à point, bien cuit, saignant. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Goûts et sensations – schrijven',s:'Acide/amer/épicé/fade/salé/sucré · manger',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 7. Warming-up: 2 zinnen. Woordenschat: acide, amer, épicé, fade, salé, sucré, déguster, goûter, se régaler, allergique, gourmand, végane, végétarien. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: quantités + obligation',s:'Schrijf een recept met instructies',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 8. Schrijf een volledig recept met quantiteiten en obligation/interdiction. Minstens 6 zinnen, feedback.'},
+    {w:2,t:'Combinatie: ne…que + restaurant',s:'Zinnen over restaurantbezoek',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 9. Combineer ne…que met restaurant-woordenschat. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Schrijven: au restaurant',s:'Dialoog/tekst in restaurant · 6-8 zinnen',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 10. Schrijf over een restaurantbezoek met alle grammatica + woordenschat Unité 6. Minstens 6 zinnen, feedback.'},
+    {w:2,t:'Schrijven: satisfaction/insatisfaction',s:'Geef mening over een maaltijd',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 11. Schrijf je mening over een maaltijd/restaurant. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Woordenschat herhaling',s:'Aliments, restauration, goûts actief',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 12. Stel mij 6 vragen over voeding en restaurant. Feedback per antwoord.'},
+    {w:2,t:'Grote herhaling',s:'Alle grammatica Unité 6 gemengd',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 13. Grote herhaling: en, obligation, ne…que, met woordenschat Unité 6.'},
+    {w:2,t:'Afsluitende toets',s:'Ben ik klaar voor Unité 7?',p:'Ik oefen Frans uit Édito A2, Unité 6, dag 14. Afsluitende toets: 10 vragen alle grammatica Unité 6. Beoordeel klaarheid voor Unité 7.'},
+  ]},
+  { num:7, title:'À votre santé !', gram:'Pronoms COD/COI · Superlatif · Pronoms interrogatifs', cumul:true,
+    cumulTitle:'Cumulatieve herhaling – Unité 1 t/m 7', cumulSub:'Passé composé · Futur · Cuisine · COD/COI · Santé',
+    cumulP:'Ik oefen Frans uit Édito A2. Cumulatieve herhaling na Unité 7. Combineer Unité 1-6 en Unité 7 (COD/COI, superlatif, pronoms interrogatifs, corps, santé, médecine, urgences). Stel 8 schrijfvragen die zeven unités mixen. Feedback per antwoord.',
+    days:[
+    {w:1,t:'Pronoms COD – uitleg',s:'le/la/les · parties du corps, la douleur',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 1. Leg COD uit (le/la/les). Woordenschat: parties du corps (bras, cerveau, cheville, épaule, genou, jambe, pied, tête, ventre), la douleur (avoir mal, courbature, soulager, souffrir). Uitleg + schrijfoefeningen.'},
+    {w:1,t:'Pronoms COI – uitleg',s:'lui/leur · se sentir bien, le sommeil',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 2. Warming-up: 2 zinnen COD. Leg COI uit. Woordenschat: être en pleine forme, récupérer, relaxé, bâillement, fatigue, rêve, sieste, s\'endormir, se réveiller. Schrijfoefeningen.'},
+    {w:1,t:'COD & COI – schrijven',s:'Gezondheidsadvies',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 3. Warming-up: 2 zinnen COI. Geef gezondheidsadvies met COD en COI. Woordenschat: allongé, assis, debout, s\'étirer, se lever. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Superlatif – uitleg',s:'le plus/le moins · les maux, se soigner',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 4. Warming-up: 2 zinnen. Leg superlatif uit. Woordenschat: allergie, fièvre, migraine, rhume, stress, toux, antibiotique, consulter un médecin, remède, sirop. Schrijfoefeningen.'},
+    {w:1,t:'Superlatif – eigen zinnen',s:'Gezondheid met superlatief',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 5. Warming-up: 2 zinnen superlatif. Schrijf over gezondheid met superlatief. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Pronoms interrogatifs – uitleg',s:'lequel/laquelle/lesquels · les urgences',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 6. Warming-up: 2 zinnen superlatif. Leg interrogatifs uit. Woordenschat: accident, ambulance, appel d\'urgence, blessé, pompier, SAMU, victime. Schrijfoefeningen.'},
+    {w:1,t:'Pronoms interrogatifs – schrijven',s:'Vragen over gezondheid',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 7. Warming-up: 2 zinnen interrogatifs. Schrijf zinnen met interrogatifs over gezondheid. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: COD/COI + superlatif',s:'Gezondheidsteksten schrijven',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 8. Combineer COD/COI met superlatif. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: interrogatifs + urgences',s:'Dialoog bij de dokter',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 9. Schrijf een dialoog bij de dokter/spoedafdeling. Minstens 6 zinnen, feedback.'},
+    {w:2,t:'Schrijven: problèmes de santé',s:'6-8 zinnen over gezondheidsproblemen',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 10. Schrijf 6-8 zinnen over gezondheid met alle grammatica + woordenschat Unité 7. Uitgebreide feedback.'},
+    {w:2,t:'Schrijven: point de vue',s:'Mening over gezondheid',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 11. Schrijf je mening over een gezondheidskwestie. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Woordenschat herhaling',s:'Corps, santé, médecine, urgences actief',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 12. Stel mij 6 vragen over gezondheid. Feedback per antwoord.'},
+    {w:2,t:'Grote herhaling',s:'Alle grammatica Unité 7 gemengd',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 13. Grote herhaling: COD/COI, superlatif, interrogatifs, met woordenschat Unité 7.'},
+    {w:2,t:'Afsluitende toets',s:'Ben ik klaar voor Unité 8?',p:'Ik oefen Frans uit Édito A2, Unité 7, dag 14. Afsluitende toets: 10 vragen alle grammatica Unité 7. Beoordeel klaarheid voor Unité 8.'},
+  ]},
+  { num:8, title:'Dans les médias', gram:'Cause et conséquence · Subjonctif · Place pronoms COD/COI', cumul:true,
+    cumulTitle:'Cumulatieve herhaling – Unité 1 t/m 8', cumulSub:'Passé composé · Futur · Santé · Subjonctif · Médias',
+    cumulP:'Ik oefen Frans uit Édito A2. Cumulatieve herhaling na Unité 8. Combineer Unité 1-7 en Unité 8 (cause/conséquence, subjonctif, place pronoms, info, presse, médias, réseaux sociaux). Stel 8 schrijfvragen die acht unités mixen. Feedback per antwoord.',
+    days:[
+    {w:1,t:'Cause et conséquence – uitleg',s:'parce que/donc/car · l\'information',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 1. Leg cause/conséquence uit. Woordenschat: diffusion en direct, enquête, journaliste, médias, point de vue, publier un article. Uitleg + schrijfoefeningen.'},
+    {w:1,t:'Cause et conséquence – schrijven',s:'Media · s\'informer, presse écrite',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 2. Warming-up: 2 zinnen. Woordenschat: abonnement, être au courant, suivre l\'actualité, article, journal, magazine, titre. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Subjonctif – uitleg + vorming',s:'Nécessité & opinion · télévision, rubriques',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 3. Warming-up: 2 zinnen. Leg subjonctif uit. Woordenschat: chaîne, émission, journal télévisé, actualité, culture, économie, politique, sport. Schrijfoefeningen.'},
+    {w:1,t:'Subjonctif – oefenen',s:'Il faut que/je veux que · rubriques',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 4. Warming-up: 2 zinnen subjonctif. Schrijf met subjonctif over media. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Subjonctif – schrijven',s:'Eigen mening over media',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 5. Warming-up: 2 zinnen. Schrijf je mening met subjonctif. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Place pronoms COD/COI – uitleg',s:'Volgorde twee pronomen · radio, podcasts',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 6. Warming-up: 2 zinnen. Leg plaatsing dubbele pronomen uit. Woordenschat: auditeur, émission de radio, épisode, programme, voix. Schrijfoefeningen.'},
+    {w:1,t:'Place pronoms – schrijven',s:'Media zinnen met pronomen',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 7. Warming-up: 2 zinnen. Woordenschat: commenter, fausses nouvelles, internaute, poster des photos, suivre quelqu\'un. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: cause + subjonctif',s:'Mediakritiek schrijven',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 8. Combineer cause/conséquence met subjonctif in mediakritiek. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: pronoms + conséquence',s:'Samengestelde mediazinnen',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 9. Combineer dubbele pronomen met cause/conséquence. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Schrijven: critique positive/négative',s:'Mediakritiek · 6-8 zinnen',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 10. Schrijf een mediakritiek met alle grammatica + woordenschat Unité 8. Minstens 6 zinnen, uitgebreide feedback.'},
+    {w:2,t:'Schrijven: intérêt/préférence',s:'Jouw mediavorkeuren',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 11. Schrijf over mediagewoonten. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Woordenschat herhaling',s:'Info/presse/télé/médias/réseaux actief',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 12. Stel mij 6 vragen over media. Feedback per antwoord.'},
+    {w:2,t:'Grote herhaling',s:'Alle grammatica Unité 8 gemengd',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 13. Grote herhaling: cause/conséquence, subjonctif, pronomen, met woordenschat Unité 8.'},
+    {w:2,t:'Afsluitende toets',s:'Ben ik klaar voor Unité 9?',p:'Ik oefen Frans uit Édito A2, Unité 8, dag 14. Afsluitende toets: 10 vragen alle grammatica Unité 8. Beoordeel klaarheid voor Unité 9.'},
+  ]},
+  { num:9, title:'Consommer responsable', gram:'Conditionnel présent · Gérondif · Conditionnel emploi (2)', cumul:true,
+    cumulTitle:'Cumulatieve herhaling – Unité 1 t/m 9', cumulSub:'Passé composé · Futur · Santé · Médias · Conditionnel',
+    cumulP:'Ik oefen Frans uit Édito A2. Cumulatieve herhaling na Unité 9. Combineer Unité 1-8 en Unité 9 (conditionnel, gérondif, hypothese, consommation, travail manuel, réparation). Stel 8 schrijfvragen die negen unités mixen. Feedback per antwoord.',
+    days:[
+    {w:1,t:'Conditionnel présent – uitleg + vorming',s:'Vorming & gebruik · consommer, le produit',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 1. Leg conditionnel uit. Woordenschat: acheter, dépenser, économiser, emprunter, jeter, louer, vendre, cher, gratuit, marque, prix, taille. Uitleg + schrijfoefeningen.'},
+    {w:1,t:'Conditionnel – wensen & verlangen',s:'Je voudrais/j\'aimerais · les personnes',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 2. Warming-up: 2 zinnen. Druk wensen uit. Woordenschat: acheteur, client, consommateur, vendeur, alimentation, électroménager, vêtement. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Conditionnel – advies geven',s:'Tu devrais/il faudrait · travaux manuels',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 3. Warming-up: 2 zinnen. Geef advies met conditionnel. Woordenschat: atelier, couture, créer, décoration, tricot, bois, coton, cuir, fer, laine, plastique. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Gérondif – uitleg',s:'En + participe présent · la réparation',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 4. Warming-up: 2 zinnen. Leg gérondif uit. Woordenschat: abîmé, cassé, changer une pièce, panne, réparer, technicien, échelle, outil, scie. Schrijfoefeningen.'},
+    {w:1,t:'Gérondif – eigen zinnen',s:'Zinnen met gérondif',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 5. Warming-up: 2 zinnen gérondif. Schrijf met gérondif over klusjes. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Conditionnel emploi (2) – hypothese',s:'Si + imparfait + conditionnel',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 6. Warming-up: 2 zinnen. Leg hypothetisch conditionnel uit. Schrijfoefeningen over duurzame consumptie. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Hypothese – schrijven',s:'Verantwoord consumeren',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 7. Warming-up: 2 zinnen hypothese. Schrijf hypothetische zinnen over duurzaam leven. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: conditionnel + gérondif',s:'Advies over repareren/hergebruiken',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 8. Combineer conditionnel met gérondif. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: hypothese + consommation',s:'Duurzame keuzes',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 9. Schrijf hypothetische zinnen over duurzame consumptiekeuzes. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Schrijven: souhait/désir',s:'Wensen · 6-8 zinnen',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 10. Schrijf 6-8 zinnen over wensen rond consumptie met alle grammatica + woordenschat Unité 9. Uitgebreide feedback.'},
+    {w:2,t:'Schrijven: proposer un service',s:'Vraag of bied een dienst aan',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 11. Schrijf een bericht over een dienst. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Woordenschat herhaling',s:'Consommation, travail manuel, réparation actief',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 12. Stel mij 6 vragen over consumptie en klusjes. Feedback per antwoord.'},
+    {w:2,t:'Grote herhaling',s:'Alle grammatica Unité 9 gemengd',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 13. Grote herhaling: conditionnel, gérondif, hypothese, met woordenschat Unité 9.'},
+    {w:2,t:'Afsluitende toets',s:'Ben ik klaar voor Unité 10?',p:'Ik oefen Frans uit Édito A2, Unité 9, dag 14. Afsluitende toets: 10 vragen alle grammatica Unité 9. Beoordeel klaarheid voor Unité 10.'},
+  ]},
+  { num:10, title:'Envies d\'ailleurs ?', gram:'PC + Imparfait dans le récit · Accord participe passé · Pronoms démonstratifs', cumul:true,
+    cumulTitle:'Cumulatieve herhaling – Unité 1 t/m 10', cumulSub:'Passé composé · Conditionnel · Médias · Voyage · Santé',
+    cumulP:'Ik oefen Frans uit Édito A2. Cumulatieve herhaling na Unité 10. Combineer Unité 1-9 en Unité 10 (PC+imparfait in récit, accord participe passé, démonstratifs, voyage, hébergement, tourisme). Stel 8 schrijfvragen die tien unités mixen. Feedback per antwoord.',
+    days:[
+    {w:1,t:'PC + Imparfait in verhaal – uitleg',s:'Wanneer PC, wanneer imparfait · l\'hébergement',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 1. Leg het verschil passé composé/imparfait in een verhaal uit. Woordenschat: auberge de jeunesse, camping, chez l\'habitant, hôtel, passer la nuit. Uitleg + schrijfoefeningen.'},
+    {w:1,t:'PC + Imparfait – reisverhaal schrijven',s:'Le séjour · circuit, croisière',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 2. Warming-up: 2 zinnen. Schrijf een reisverhaal. Woordenschat: circuit, croisière, départ/arrivée, destination, itinéraire, touriste. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Accord du participe passé – uitleg',s:'Met avoir + COD · l\'avion',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 3. Warming-up: 2 zinnen. Leg accord uit. Woordenschat: aéroport, atterrir/décoller, bagages, billet, vol direct. Schrijfoefeningen.'},
+    {w:1,t:'Accord participe passé – schrijven',s:'Eigen zinnen · prestations du séjour',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 4. Warming-up: 2 zinnen accord. Woordenschat: chambre double/simple, demi-pension, pension complète, petit déjeuner. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Pronoms démonstratifs – uitleg',s:'celui/celle/ceux/celles · visite touristique',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 5. Warming-up: 2 zinnen. Leg démonstratifs uit. Woordenschat: audioguide, brochure, excursion, guide, office de tourisme. Schrijfoefeningen.'},
+    {w:1,t:'Pronoms démonstratifs – schrijven',s:'Vergelijk reisopties · les sites',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 6. Warming-up: 2 zinnen démonstratifs. Vergelijk reisopties. Woordenschat: cascade, falaise, grotte, ruines, volcan, tourisme durable. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Woordenschat tourisme actief',s:'Sites, types de tourisme',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 7. Warming-up: 2 zinnen. Stel mij 6 vragen over reizen. Feedback per antwoord.'},
+    {w:2,t:'Combinatie: PC + imparfait + accord',s:'Reisverhaal met alle tijden',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 8. Schrijf een reisverhaal met PC, imparfait én accord. Minstens 6 zinnen, feedback.'},
+    {w:2,t:'Combinatie: démonstratifs + voyage',s:'Vergelijk reisbestemmingen',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 9. Vergelijk bestemmingen met démonstratifs. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Schrijven: parler d\'une visite',s:'Beschrijf een bezoek · 6-8 zinnen',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 10. Schrijf 6-8 zinnen over een bezoek met alle grammatica + woordenschat Unité 10. Uitgebreide feedback.'},
+    {w:2,t:'Schrijven: renseignements sur voyage',s:'Vraag informatie over een reis',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 11. Schrijf een bericht om reisinformatie te vragen. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Woordenschat herhaling',s:'Voyage, hébergement, tourisme actief',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 12. Stel mij 6 vragen over reizen. Feedback per antwoord.'},
+    {w:2,t:'Grote herhaling',s:'Alle grammatica Unité 10 gemengd',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 13. Grote herhaling: PC+imparfait, accord, démonstratifs, met woordenschat Unité 10.'},
+    {w:2,t:'Afsluitende toets',s:'Ben ik klaar voor Unité 11?',p:'Ik oefen Frans uit Édito A2, Unité 10, dag 14. Afsluitende toets: 10 vragen alle grammatica Unité 10. Beoordeel klaarheid voor Unité 11.'},
+  ]},
+  { num:11, title:'De jolis parcours', gram:'Mise en relief · Discours rapporté · Pronom COI y', cumul:true,
+    cumulTitle:'Cumulatieve herhaling – Unité 1 t/m 11', cumulSub:'Passé composé · Futur · Conditionnel · Voyage · Travail',
+    cumulP:'Ik oefen Frans uit Édito A2. Cumulatieve herhaling na Unité 11. Combineer Unité 1-10 en Unité 11 (mise en relief, discours rapporté, pronom y, études, monde du travail, CV). Stel 8 schrijfvragen die elf unités mixen. Feedback per antwoord.',
+    days:[
+    {w:1,t:'Mise en relief – uitleg',s:'C\'est…qui/que · système scolaire',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 1. Leg mise en relief uit. Woordenschat: école primaire, collège, lycée, université, apprendre, enseigner, matière, professeur. Uitleg + schrijfoefeningen.'},
+    {w:1,t:'Mise en relief – schrijven',s:'Benadruk informatie · études, diplômes',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 2. Warming-up: 2 zinnen. Woordenschat: année de césure, formation en alternance, passer/réussir/rater un examen, redoubler, bac, licence, master. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Discours rapporté – uitleg',s:'Il dit que · secteurs professionnels',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 3. Warming-up: 2 zinnen. Leg discours rapporté uit. Woordenschat: beauté, communication, informatique, management, marketing, restauration. Schrijfoefeningen.'},
+    {w:1,t:'Discours rapporté – oefenen',s:'Eigen zinnen · les professions',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 4. Warming-up: 2 zinnen. Woordenschat: agent d\'entretien, chef d\'entreprise, coiffeur, ingénieur, secrétaire. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Pronom COI y – uitleg',s:'y vervangt à + lieu/chose · le travail',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 5. Warming-up: 2 zinnen. Leg pronom y uit. Woordenschat: coworking, emploi, entreprise, horaires, travail à distance/en présentiel. Schrijfoefeningen.'},
+    {w:1,t:'Pronom y – schrijven',s:'Eigen zinnen met y · recherche d\'emploi',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 6. Warming-up: 2 zinnen y. Woordenschat: annonce d\'emploi, candidat, CV, entretien d\'embauche, expérience. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Woordenschat monde du travail actief',s:'Secteurs, professions, CV actief',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 7. Warming-up: 2 zinnen. Stel mij 6 vragen over studie en werk. Feedback per antwoord.'},
+    {w:2,t:'Combinatie: mise en relief + discours rapporté',s:'Parcours professionnel beschrijven',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 8. Combineer mise en relief met discours rapporté. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: y + travail',s:'Werk en stages met y',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 9. Combineer y met werkgerelateerde zinnen. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Schrijven: parler de sa formation',s:'Eigen opleiding/werk · 6-8 zinnen',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 10. Schrijf 6-8 zinnen over opleiding en werk met alle grammatica + woordenschat Unité 11. Uitgebreide feedback.'},
+    {w:2,t:'Schrijven: message formel',s:'Formele e-mail',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 11. Schrijf een formele e-mail (sollicitatie/bedanking). Minstens 6 zinnen, feedback.'},
+    {w:2,t:'Woordenschat herhaling',s:'Études, monde du travail actief',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 12. Stel mij 6 vragen over studie en werk. Feedback per antwoord.'},
+    {w:2,t:'Grote herhaling',s:'Alle grammatica Unité 11 gemengd',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 13. Grote herhaling: mise en relief, discours rapporté, y, met woordenschat Unité 11.'},
+    {w:2,t:'Afsluitende toets',s:'Ben ik klaar voor Unité 12?',p:'Ik oefen Frans uit Édito A2, Unité 11, dag 14. Afsluitende toets: 10 vragen alle grammatica Unité 11. Beoordeel klaarheid voor Unité 12.'},
+  ]},
+  { num:12, title:'Soif de nature', gram:'Impératif + pronoms · Expression du but · Forme passive', cumul:true,
+    cumulTitle:'EINDOEFENING – Alle 12 Unités', cumulSub:'Grote cumulatieve toets van het hele boek · klaar voor B1?',
+    cumulP:'Ik oefen Frans uit Édito A2. Grote eindoefening van het hele boek. Combineer grammatica en woordenschat uit alle 12 unités: passé composé, imparfait, négation, indicateurs de temps, pronoms relatifs, comparaison, condition, futur simple, conditionnel, subjonctif, impératif, forme passive, en alle woordenschatthema\'s. Stel 10 gevarieerde schrijfvragen die dwars door het hele boek gaan. Beoordeel daarna mijn algehele niveau en geef eindadvies voor de stap naar B1.',
+    days:[
+    {w:1,t:'Impératif affirmatif et négatif – uitleg',s:'Met pronomen · milieux naturels',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 1. Leg impératif uit met pronomen. Woordenschat: archipel, désert, forêt tropicale, île, océan, parc naturel, planète, rivière. Uitleg + schrijfoefeningen.'},
+    {w:1,t:'Impératif – schrijven',s:'Instructies/oproepen · l\'environnement',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 2. Warming-up: 2 zinnen. Woordenschat: biodiversité, écologie, espèce protégée, se mobiliser, préserver, protéger, recycler, sauver la planète, trier. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Expression du but – uitleg',s:'pour/afin de/pour que · la pollution',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 3. Warming-up: 2 zinnen. Leg expression du but uit. Woordenschat: changement climatique, déchet, gaspillage, pesticides, plastique, poubelle, recyclage. Schrijfoefeningen.'},
+    {w:1,t:'Expression du but – schrijven',s:'Milieudoelen',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 4. Warming-up: 2 zinnen. Schrijf over milieudoelen. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Forme passive – uitleg',s:'être + participe passé · animaux domestiques',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 5. Warming-up: 2 zinnen. Leg passief uit. Woordenschat: chat, cheval, chèvre, chien, lapin, mouton, abeille, araignée, escargot, tortue. Schrijfoefeningen.'},
+    {w:1,t:'Forme passive – eigen zinnen',s:'Passief · mammifères sauvages, oiseaux',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 6. Warming-up: 2 zinnen passief. Woordenschat: dauphin, hippopotame, panthère, tigre, aigle, canard, chouette, poule. Minstens 5 zinnen, feedback.'},
+    {w:1,t:'Woordenschat animaux actief',s:'Alle dieren en milieu-woordenschat',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 7. Warming-up: 2 zinnen. Stel mij 6 vragen over natuur en dieren. Feedback per antwoord.'},
+    {w:2,t:'Combinatie: impératif + but',s:'Milieuoproep met doel',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 8. Combineer impératif met expression du but in een milieuoproep. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Combinatie: passief + environnement',s:'Milieu in passieve vorm',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 9. Schrijf milieuzinnen in passieve vorm. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Schrijven: peur/inquiétude over natuur',s:'Milieuzorgen · 6-8 zinnen',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 10. Schrijf 6-8 zinnen over milieuzorgen met alle grammatica + woordenschat Unité 12. Uitgebreide feedback.'},
+    {w:2,t:'Schrijven: approbation/protestation',s:'Reageer op een milieukwestie',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 11. Schrijf een reactie (goedkeuring/protest) op een milieukwestie. Minstens 5 zinnen, feedback.'},
+    {w:2,t:'Woordenschat herhaling',s:'Géographie, environnement, pollution, animaux actief',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 12. Stel mij 6 vragen over natuur en milieu. Feedback per antwoord.'},
+    {w:2,t:'Grote herhaling',s:'Alle grammatica Unité 12 gemengd',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 13. Grote herhaling: impératif, but, passief, met woordenschat Unité 12.'},
+    {w:2,t:'Afsluitende toets – boek voltooid!',s:'Alle 12 unités afgerond · klaar voor B1!',p:'Ik oefen Frans uit Édito A2, Unité 12, dag 14. Afsluitende toets: 10 vragen alle grammatica Unité 12. Beoordeel klaarheid voor B1.'},
+  ]},
+];
+
+// ----- STATE (browser localStorage, per gebruiker) -----
+function getState() {
+  try { return JSON.parse(localStorage.getItem('edito_a2_state') || '{}'); } catch(e) { return {}; }
+}
+function setState(s) {
+  try { localStorage.setItem('edito_a2_state', JSON.stringify(s)); } catch(e) {}
+}
+function k(u, d) { return 'u' + u + 'd' + d; }
+
+function getDone(uNum) {
+  const s = getState();
+  const u = units.find(x => x.num === uNum);
+  const total = u.days.length + (u.cumul ? 1 : 0);
+  let done = 0;
+  for (let i = 0; i < total; i++) { if (s[k(uNum, i)] && s[k(uNum, i)].done) done++; }
+  return { done, total };
+}
+
+function updateUnit(uNum) {
+  const r = getDone(uNum);
+  const done = r.done, total = r.total;
+  const pf = document.getElementById('uf_' + uNum);
+  const pl = document.getElementById('up_' + uNum);
+  if (pf) pf.style.width = Math.round(done / total * 100) + '%';
+  if (pl) pl.textContent = done + '/' + total;
+  const s = getState();
+  const u = units.find(x => x.num === uNum);
+  const totalDays = u.days.length + (u.cumul ? 1 : 0);
+  for (let i = 0; i < totalDays; i++) {
+    const isDone = s[k(uNum, i)] && s[k(uNum, i)].done;
+    const cb = document.getElementById('cb_' + uNum + '_' + i);
+    const dt = document.getElementById('dt_' + uNum + '_' + i);
+    if (cb) { cb.textContent = isDone ? '✓' : ''; cb.className = 'day-check' + (isDone ? ' done' : ''); }
+    if (dt) { dt.className = 'day-title' + (isDone ? ' done' : ''); }
+  }
+  updateTotal();
+}
+
+function updateTotal() {
+  let tot = 0, done = 0;
+  const s = getState();
+  units.forEach(u => {
+    const total = u.days.length + (u.cumul ? 1 : 0);
+    tot += total;
+    for (let i = 0; i < total; i++) { if (s[k(u.num, i)] && s[k(u.num, i)].done) done++; }
+  });
+  const pct = tot ? Math.round(done / tot * 100) : 0;
+  document.getElementById('totalLabel').textContent = done + ' van ' + tot + ' dagen afgerond · ' + pct + '% compleet';
+  document.getElementById('totalFill').style.width = pct + '%';
+}
+
+function toggleDay(uNum, dIdx) {
+  const s = getState();
+  const key = k(uNum, dIdx);
+  s[key] = s[key] || {};
+  s[key].done = !s[key].done;
+  setState(s);
+  updateUnit(uNum);
+}
+
+function saveNote(uNum, dIdx) {
+  const inp = document.getElementById('ni_' + uNum + '_' + dIdx);
+  const val = inp ? inp.value.trim() : '';
+  const s = getState();
+  const key = k(uNum, dIdx);
+  s[key] = s[key] || {};
+  s[key].note = val;
+  setState(s);
+  const ok = document.getElementById('nok_' + uNum + '_' + dIdx);
+  const nd = document.getElementById('nd_' + uNum + '_' + dIdx);
+  if (ok) { ok.style.display = 'inline'; setTimeout(() => { ok.style.display = 'none'; }, 1500); }
+  if (nd) { nd.textContent = val; nd.style.display = val ? 'block' : 'none'; }
+}
+
+function togglePrompt(uNum, dIdx) {
+  const el = document.getElementById('pr_' + uNum + '_' + dIdx);
+  if (el) el.classList.toggle('show');
+}
+
+function copyPrompt(uNum, dIdx) {
+  const el = document.getElementById('pr_' + uNum + '_' + dIdx);
+  if (!el) return;
+  const text = el.textContent;
+  const btn = document.getElementById('cpbtn_' + uNum + '_' + dIdx);
+  function flash() { if (btn) { const orig = btn.textContent; btn.textContent = 'Gekopieerd!'; setTimeout(() => { btn.textContent = orig; }, 1500); } }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(flash).catch(() => fallbackCopy(text, flash));
+  } else {
+    fallbackCopy(text, flash);
+  }
+}
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+  if (cb) cb();
+}
+
+function toggleUnit(uNum) {
+  const body = document.getElementById('ub_' + uNum);
+  const bar = document.getElementById('ubar_' + uNum);
+  const ch = document.getElementById('uch_' + uNum);
+  if (!body) return;
+  const open = body.classList.contains('open');
+  body.classList.toggle('open', !open);
+  bar.classList.toggle('open', !open);
+  ch.classList.toggle('open', !open);
+}
+
+function buildDayRow(uNum, dIdx, day, isCumul) {
+  const s = getState();
+  const key = k(uNum, dIdx);
+  const isDone = s[key] && s[key].done;
+  const note = s[key] && s[key].note ? s[key].note : '';
+  const rowClass = 'day-row' + (isCumul ? ' cumul-row' : '');
+  const subClass = 'day-sub' + (isCumul ? ' cumul' : '');
+  const dagLabel = isCumul ? '' : 'Dag ' + (dIdx + 1) + ' – ';
+  return '<div class="' + rowClass + '">'
+    + '<div class="day-check' + (isDone ? ' done' : '') + '" id="cb_' + uNum + '_' + dIdx + '" onclick="toggleDay(' + uNum + ',' + dIdx + ')">' + (isDone ? '✓' : '') + '</div>'
+    + '<div class="day-main">'
+    + '<div class="day-top"><div class="day-info">'
+    + '<div class="day-title' + (isDone ? ' done' : '') + '" id="dt_' + uNum + '_' + dIdx + '">' + dagLabel + day.t + '</div>'
+    + '<div class="' + subClass + '">' + day.s + '</div>'
+    + '</div></div>'
+    + '<div class="btn-row">'
+    + '<button class="btn' + (isCumul ? ' cumul-btn' : ' primary') + '" onclick="togglePrompt(' + uNum + ',' + dIdx + ')">toon opdracht</button>'
+    + '<button class="btn" id="cpbtn_' + uNum + '_' + dIdx + '" onclick="copyPrompt(' + uNum + ',' + dIdx + ')">kopieer opdracht</button>'
+    + '</div>'
+    + '<div class="day-prompt" id="pr_' + uNum + '_' + dIdx + '">' + day.p + '</div>'
+    + '<div class="note-wrap">'
+    + '<input class="note-input" id="ni_' + uNum + '_' + dIdx + '" type="text" placeholder="notitie toevoegen..." value="' + note.replace(/"/g, '&quot;') + '" />'
+    + '<button class="note-btn" onclick="saveNote(' + uNum + ',' + dIdx + ')">opslaan</button>'
+    + '<span class="note-ok" id="nok_' + uNum + '_' + dIdx + '">✓ opgeslagen</span>'
+    + '</div>'
+    + (note ? '<div class="note-display" id="nd_' + uNum + '_' + dIdx + '" style="display:block">' + note + '</div>' : '<div class="note-display" id="nd_' + uNum + '_' + dIdx + '"></div>')
+    + '</div></div>';
+}
+
+function render() {
+  const grid = document.getElementById('unitGrid');
+  grid.innerHTML = '';
+  units.forEach(u => {
+    const r = getDone(u.num);
+    const done = r.done, total = r.total;
+    const pct = Math.round(done / total * 100);
+    const card = document.createElement('div');
+    card.className = 'unit-card';
+
+    let daysHtml = '';
+    [1, 2].forEach(w => {
+      const wDays = u.days.filter(d => d.w === w);
+      if (!wDays.length) return;
+      daysHtml += '<div class="week-label">Week ' + w + '</div>';
+      wDays.forEach(day => {
+        const i = u.days.indexOf(day);
+        daysHtml += buildDayRow(u.num, i, day, false);
+      });
+    });
+
+    if (u.cumul) {
+      const cIdx = u.days.length;
+      const cDay = { t: u.cumulTitle, s: u.cumulSub, p: u.cumulP };
+      daysHtml += '<div class="week-label cumul">Cumulatieve herhaling</div>';
+      daysHtml += buildDayRow(u.num, cIdx, cDay, true);
+    }
+
+    card.innerHTML =
+      '<div class="unit-header" onclick="toggleUnit(' + u.num + ')">'
+      + '<span class="unit-num">Unité ' + u.num + '</span>'
+      + '<span class="unit-title">' + u.title + '</span>'
+      + '<span class="unit-gram">' + u.gram + '</span>'
+      + '<span class="unit-count" id="up_' + u.num + '">' + done + '/' + total + '</span>'
+      + '<span class="chevron" id="uch_' + u.num + '">⌄</span>'
+      + '</div>'
+      + '<div class="unit-prog-bar" id="ubar_' + u.num + '"><div class="unit-prog-fill" id="uf_' + u.num + '" style="width:' + pct + '%"></div></div>'
+      + '<div class="unit-body" id="ub_' + u.num + '">' + daysHtml + '</div>';
+    grid.appendChild(card);
+  });
+  updateTotal();
+}
+
+render();
+</script>
+</body>
+</html>
